@@ -16,8 +16,10 @@ local function validate(rules)
     ids[rule.id] = true
     assert(type(rule.host) == "string" and rule.host:match("^[%w.-]+$") and
       rule.host == rule.host:lower(), "Expected an exact lowercase host")
-    assert(type(rule.pathPrefix) == "string" and rule.pathPrefix:sub(1, 1) == "/" and
-      not rule.pathPrefix:find("[?#]"), "Expected a path prefix without query or fragment")
+    assert((rule.path ~= nil) ~= (rule.pathPrefix ~= nil), "Choose path or pathPrefix")
+    local path = rule.path or rule.pathPrefix
+    assert(type(path) == "string" and path:sub(1, 1) == "/" and
+      not path:find("[?#]"), "Expected a pathname without query or fragment")
     assert(type(rule.contains) == "table" and #rule.contains <= 8, "Expected success phrases")
     for _, phrase in ipairs(rule.contains) do
       assert(type(phrase) == "string" and #phrase > 0 and #phrase <= 300 and

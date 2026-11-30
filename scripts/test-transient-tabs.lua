@@ -38,7 +38,13 @@ responseOK=false;response="PRIVATE callback URL"
 callback()
 assert(#observer.observations==0, "failed scans must clear stale results")
 for _,line in ipairs(messages) do assert(not line:find("PRIVATE",1,true),"errors must not expose data") end
+assert(pcall(observer.configure, {{id="device",host="auth.example.com",path="/device/done",contains={"Device connected"}}}), "exact-path rule must be accepted")
 for _,bad in ipairs({
+ {{id="bad",host="example.com",path="/done",pathPrefix="/",contains={}}},
+ {{id="bad",host="example.com",path="done",contains={}}},
+ {{id="bad",host="example.com",path="/done?code=secret",contains={}}},
+ {{id="bad",host="example.com",path="/done#fragment",contains={}}},
+ {{id="bad",host="example.com",contains={}}},
  {{id="bad",host="*.example.com",pathPrefix="/",contains={}}},
  {{id="bad",host="example.com",pathPrefix="login",contains={}}},
  {{id="bad",host="example.com",pathPrefix="/",contains={""}}},

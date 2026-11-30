@@ -24,4 +24,10 @@ assert.equal(observe("chrome-error://chromewebdata/", success), "[]");
 assert.equal(observe("file:///tmp/page", success), "[]");
 assert.equal(observe("http://localhost:54321", success, "complete", []), "[]");
 assert.equal(observe("http://localhost:54321/?code=PRIVATE", success).includes("PRIVATE"), false);
-console.log("Transient tab classifier: 13 checks passed");
+const exact = [{ id: "device", host: "auth.example.com", path: "/device/done", contains: ["Device connected"] }];
+assert.deepEqual(JSON.parse(observe("https://auth.example.com/device/done?code=PRIVATE#done", "Device connected", "complete", exact)), [{rule:"device",status:"success"}]);
+for (const path of ["/device/done-extra", "/device/done/", "/device/done/next", "/device/login"]) {
+ assert.equal(observe("https://auth.example.com" + path, "Device connected", "complete", exact), "[]");
+}
+assert.equal(observe("https://auth.example.com/device/done", "Waiting", "complete", exact).includes("success"), false);
+console.log("Transient tab classifier: prefix and exact-path checks passed");

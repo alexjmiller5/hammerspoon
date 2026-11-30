@@ -169,7 +169,9 @@ hs -c 'require("profiles.work.transientTabs").configure({})'
 ```
 
 `host` is an exact lowercase hostname; ports and query values are ignored.
-`pathPrefix` matches the URL pathname. Every literal phrase in `contains` must
+Choose `path` for an exact pathname or `pathPrefix` for a pathname prefix,
+never both. Query and fragment values are ignored when matching. Existing
+prefix rules keep their behavior. Every literal phrase in `contains` must
 appear in rendered body text after loading finishes for a `success` observation.
 An empty phrase list or a missing phrase yields only `candidate`, never success.
 There are no built-in site rules. Store company-specific rules through this
