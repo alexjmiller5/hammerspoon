@@ -177,6 +177,8 @@ M.definitions = {
     only = apps.spotify },
 
   -- Chromium browsers
+  { mods = { "cmd" }, key = "t", action = helperFunctions.newChromiumTab,
+    only = apps.chromium },
   { mods = { "cmd" },                 key = "\\", action = actions.chromeToggleSidebar,
     only = apps.chromium },
   { mods = { "cmd" },                 key = "d", action = actions.chromeDuplicateTab,

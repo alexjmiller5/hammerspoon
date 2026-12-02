@@ -102,6 +102,30 @@ function M.tryMenuItem(menuPath)
     end)
 end
 
+-- The native window title announces the active group. Strip the actual page
+-- title first so page text cannot impersonate that announcement; never match a group name.
+function M.newChromiumTab()
+    local app = hs.application.frontmostApplication()
+    local bundleID = app and app:bundleID()
+    if bundleID ~= constants.appBundleIds.chrome and bundleID ~= constants.appBundleIds.island then return end
+    local window = app:focusedWindow()
+    local grouped = false
+    if window then
+        local ok, title = hs.osascript.applescript('tell application id "' .. bundleID ..
+            '"\nset t to active tab of front window\nset tabTitle to title of t\n' ..
+            'if tabTitle is "" then set tabTitle to URL of t\nreturn tabTitle\nend tell')
+        local nativeTitle = window:title() or ""
+        if ok and type(title) == "string" and nativeTitle:sub(1, #title) == title then
+            grouped = nativeTitle:sub(#title + 1):match("^ %- Part of .+ %- .+$") ~= nil
+        end
+    end
+    if grouped and (M.tryMenuItem({ "Tab", "New Tab Below" })
+        or M.tryMenuItem({ "Tab", "New Tab to the Right" })) then return end
+    if not M.tryMenuItem({ "File", "New Tab" }) then
+        M.reportError("The browser could not open a new tab.")
+    end
+end
+
 -- Bind a list of global hotkeys immediately
 function M.bindGlobalHotkeys(definitions)
     if not definitions then return end

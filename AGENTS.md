@@ -250,6 +250,23 @@ Other Ghostty windows add Shift for native link opening. Keyboard events
 and other modifier combinations pass through.
 Run `scripts/test-ghostty-command-click.lua` through the hs CLI.
 
+### Chromium New Tabs
+
+Shared Cmd+T calls `helperFunctions.newChromiumTab` in Chrome and Island in
+both profiles. A single in-process AppleScript reads the active tab title
+(or its URL when untitled). The native focused-window title adds the group
+announcement; strip the page title before testing that suffix so page text
+cannot impersonate it. Do not match user-defined group names or enumerate
+tabs/groups per keypress. A grouped tab selects Tab > New Tab Below or New
+Tab to the Right. Ungrouped/unknown state and unavailable group commands
+select File > New Tab. Both menus and group announcements currently use
+English labels. `scripts/test-chromium-new-tab.lua` checks routing and fallback.
+
+The app watcher owns both initial activation and the previous bundle ID.
+Do not enable initial app bindings separately in init.lua: that loses the
+previous app on the first activation event and leaks Herdr shortcuts.
+`scripts/test-app-hotkey-scope.lua` reproduces reload-in-Herdr then Chrome.
+
 ### Adding New Hotkeys
 
 1. **Global hotkey**: Add action function to `actions` table in `globalHotkeys.lua`, then add definition to `M.definitions`

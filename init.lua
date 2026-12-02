@@ -41,7 +41,6 @@ end
 -- Instantiate and start watchers
 
 -- 1. App Based Hotkey Watcher
-helperFunctions.updateActiveAppHotkeys(hs.application.frontmostApplication(), AppBasedHotkeyRegistry, nil)
 MainAppWatcher = watcherFunctions.createAppBasedHotkeyWatcher(AppBasedHotkeyRegistry)
 MainAppWatcher:start()
 

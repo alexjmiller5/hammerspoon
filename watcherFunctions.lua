@@ -6,7 +6,8 @@ local constants = require("constants")
 local M = {}
 
 function M.createAppBasedHotkeyWatcher(registry)
-  local previousBundleID = nil
+  local previousBundleID = helperFunctions.updateActiveAppHotkeys(
+    hs.application.frontmostApplication(), registry, nil)
 
   return hs.application.watcher.new(function(appName, eventType, appObject)
     if eventType == hs.application.watcher.activated then

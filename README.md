@@ -39,6 +39,19 @@ Option+G and Option+Y jump to the Gemini and YouTube tabs; personal leaves
 Option+G unbound. Work Cmd+\ toggles Notes folders through its native View menu.
 Option+Shift+W opens the Downloads folder in Finder on both.
 Cmd+\, Cmd+D and Cmd+Shift+D work in both Chrome and Island.
+Cmd+T opens a tab in the active tab's group using Tab > New Tab Below
+(or New Tab to the Right with horizontal tabs). Ungrouped tabs keep File >
+New Tab, including its normal end-of-strip placement. This shared binding
+runs in both Hammerspoon profiles. It reads only the active tab's title/URL
+and the native window's group announcement, without scanning tabs or groups.
+If the group indicator or menu is unavailable, it uses normal New Tab.
+English browser menus and native group announcements are required for group
+retention. Other applications retain their own Cmd+T.
+
+The app hotkey watcher initializes its current-app state before listening for
+focus changes, so a reload in Herdr cannot leave its Cmd+T enabled in Chrome.
+Check with `scripts/test-chromium-new-tab.lua` and
+`scripts/test-app-hotkey-scope.lua` through `hs -c`.
 
 Work Cmd+Shift+R clicks Gmail's visible, enabled Refresh control to fetch
 mail without reloading the page. Other sites retain the browser shortcut.
