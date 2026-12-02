@@ -34,15 +34,6 @@ function M.run(action, continuation)
     if request.task then request.task:terminate() end
   end)
 
-  -- Restore needs the durable archive's machine identity, not the focused tab.
-  if action == "reopen" then
-    request.task = helpers.runTask(bin .. "herdr-native", { "check-connection", "--action", action }, function(code, _, err)
-      finish(code == 0, err ~= "" and err:gsub("%s+$", "") or unavailable)
-      return true
-    end)
-    return
-  end
-
   -- Keep the per-key read-only check async without starting a Python interpreter.
   local function query(binary, args, callback, input)
     request.task = helpers.runTask(bin .. binary, args, function(code, out)
@@ -57,32 +48,89 @@ function M.run(action, continuation)
       return true
     end, input)
   end
+  local function probe(machine, remote, revalidate)
+    local state = remote and remote.state or "unavailable"
+    assert(type(state) == "string")
+    if state ~= "connected" then
+      finish(false, machine .. " is " .. state:gsub("_", " ") .. ". Action cancelled. Cmd+Shift+R reconnects.")
+      return
+    end
+    local input = hs.json.encode({ jsonrpc = "2.0", id = 1, method = "doc.get",
+      params = { name = "herdr-hotkey-check", on = machine } }) .. "\n"
+    query("hc", { "connect" }, function(response)
+      assert(type(response.result) == "table")
+      revalidate()
+    end, input)
+  end
+  local function unchanged(ok)
+    finish(ok, "Herdr selection changed during the check. Action cancelled; press the shortcut again.")
+  end
+
+  if action == "reopen" then
+    local function latest()
+      local state = os.getenv("HERDR_NATIVE_STATE_DIR") or
+        ((os.getenv("XDG_STATE_HOME") or (os.getenv("HOME") .. "/.local/state")) .. "/herdr-native")
+      local file, _, errno = io.open(state .. "/archive.json", "r")
+      if not file then assert(errno == 2); return end
+      local content = file:read("*a")
+      file:close()
+      assert(type(content) == "string" and content:match("^%s*%["))
+      local history = hs.json.decode(content)
+      assert(type(history) == "table")
+      -- Reject objects and sparse arrays rather than interpreting them as empty history.
+      local count = 0
+      for key, entry in pairs(history) do
+        count = count + 1
+        assert(type(key) == "number" and key >= 1 and key % 1 == 0 and type(entry) == "table")
+      end
+      assert(count == #history)
+      local entry = history[#history]
+      if entry then
+        assert(type(entry.id) == "string" and entry.id ~= "")
+        assert(entry.machine == nil or type(entry.machine) == "string")
+        if entry.machine and entry.machine ~= "" then
+          assert(type(entry.machine_id) == "string" and entry.machine_id ~= "")
+        end
+      end
+      return entry
+    end
+    local ok, entry = pcall(latest)
+    if not ok then finish(false, unavailable); return end
+    if not entry or not entry.machine or entry.machine == "" then finish(true); return end
+    query("hc", { "machine", "ls" }, function(catalog)
+      assert(type(catalog.machines) == "table")
+      local remote
+      for _, candidate in ipairs(catalog.machines) do
+        if candidate.id == entry.machine_id then remote = candidate; break end
+      end
+      if not remote then
+        finish(false, "Saved machine is unavailable. Action cancelled; history retained.")
+        return
+      end
+      assert(type(remote.name) == "string" and remote.name ~= "")
+      probe(remote.name, remote, function()
+        local current = latest()
+        unchanged(current ~= nil and current.id == entry.id)
+      end)
+    end)
+    return
+  end
+
   query("herdr-app", { "ls" }, function(world)
     local machine, spaceId, tabId = selection(world)
     if not machine then finish(true); return end
     query("hc", { "machine", "ls" }, function(catalog)
       assert(type(catalog.machines) == "table")
-      local state = "unavailable"
-      for _, remote in ipairs(catalog.machines) do
-        if remote.name == machine then state = remote.state; break end
+      local remote
+      for _, candidate in ipairs(catalog.machines) do
+        if candidate.name == machine then remote = candidate; break end
       end
-      if state ~= "connected" then
-        finish(false, machine .. " is " .. state:gsub("_", " ") .. ". Action cancelled. Cmd+Shift+R reconnects.")
-        return
-      end
-      local probe = hs.json.encode({ jsonrpc = "2.0", id = 1, method = "doc.get",
-        params = { name = "herdr-hotkey-check", on = machine } }) .. "\n"
-      query("hc", { "connect" }, function(response)
-        assert(type(response.result) == "table")
+      probe(machine, remote, function()
         query("herdr-app", { "ls" }, function(current)
           local currentMachine, currentSpace, currentTab = selection(current)
-          if currentMachine ~= machine or currentSpace ~= spaceId or currentTab ~= tabId then
-            finish(false, "Herdr selection changed during the check. Action cancelled; press the shortcut again.")
-          else
-            finish(true)
-          end
+          unchanged(currentMachine == machine and currentSpace == spaceId and currentTab == tabId)
         end)
-      end, probe)
+      end)
     end)
   end)
 end

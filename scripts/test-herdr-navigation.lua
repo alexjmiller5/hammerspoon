@@ -7,7 +7,7 @@ local helpers = setmetatable({ runTask = function(path, args, callback)
 end }, { __index = require("helperFunctions") })
 local env = setmetatable({ require = function(name)
   if name == "helperFunctions" then return helpers end
-  if name == "herdrConnection" then return {run=function(_,callback) callback() end} end
+  if name == "herdrConnection" then return {run=function(action,callback) assert(action ~= "close", "Close must not repeat its native snapshot validation"); callback() end} end
   return require(name)
 end }, { __index = _G })
 local definitions = assert(loadfile(hs.configdir .. "/appBasedHotkeys.lua", "t", env))().definitions

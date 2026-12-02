@@ -61,18 +61,22 @@ init.lua                 # Entry point - loads modules, binds hotkeys, starts wa
                          # (see profiles/work/constants.lua for its shape)
 ```
 
-Remote create, close, restore, split and pane shortcuts run through
+Remote create, restore, split and pane shortcuts run through
 `herdrConnection.lua`: asynchronous read-only app/Core CLI preflight without
-Python startup per key. Restore retains the archive-aware native preflight.
+Python startup per key. Restore reads the durable local archive, resolves its
+stable machine ID against the current catalog, probes that machine and rechecks
+the archive entry before dispatching the unchanged native restore action.
 The 1.5-second outer deadline allows one check at a time, with no queued action
 or late-response replay. Remote checks revalidate selection before dispatch.
 Failed checks show a short alert. Local tab navigation and reconnect bypass
 the guard. Run `lua scripts/test-herdr-connection.lua .` for the actual create/
-close bindings, offline, timeout, malformed responses and late callbacks.
+restore bindings, offline, timeout, malformed responses and late callbacks.
 
 Native Herdr hotkeys dispatch installed binaries directly from the per-user Nix
 profile, without login shells. The custom compact bar handles global next/previous
 and close commands in process; other layouts fall back to the native CLI helpers.
+Close skips the redundant connection probe: its native helper captures the exact
+sessions, durably saves them and revalidates their identities before closing.
 Close failures remain visible and restore uses the durable native archive.
 `scripts/test-herdr-navigation.lua` verifies dispatch and fallback without focus changes.
 

@@ -2,6 +2,8 @@
 local root = arg and arg[1] or hs.configdir
 local callbacks, timers, alerts, calls = {}, {}, {}, {}
 local terminated = 0
+local archive = "history"
+local archiveError
 local helpers = {
   runTask = function(path, args, callback, input)
     calls[#calls + 1] = { path = path, args = args, input = input }
@@ -14,8 +16,13 @@ local world = { spaces = {{ id = "remote/space", machine = "remote", active = tr
   tabs = {{ id = "remote/tab", active = true }} }} }
 local responses = {
   world = world,
-  online = { machines = {{ name = "remote", state = "connected" }} },
-  offline = { machines = {{ name = "remote", state = "disconnected" }} },
+  history = {{ id = "entry", machine = "old-name", machine_id = "machine-id" }},
+  localhistory = {{ id = "entry" }},
+  newhistory = {{ id = "changed", machine = "remote", machine_id = "machine-id" }},
+  nohistory = {},
+  missingmachine = { machines = {} },
+  online = { machines = {{ id = "machine-id", name = "remote", state = "connected" }} },
+  offline = { machines = {{ id = "machine-id", name = "remote", state = "disconnected" }} },
   pong = { result = { value = false, version = 0 } },
   bad = { error = { message = "unavailable" }, result = {} },
   changed = { spaces = {{ id = "other", active = true, tabs = {} }} },
@@ -24,7 +31,7 @@ local responses = {
 }
 local fakeHs = {
   json = {
-    decode = function(value) return assert(responses[value]) end,
+    decode = function(value) return assert(responses[value:gsub("^%[", "")]) end,
     encode = function(value)
       assert(value.method == "doc.get" and value.params.on == "remote")
       return "probe"
@@ -37,7 +44,11 @@ local fakeHs = {
     return timer
   end },
 }
-local env = setmetatable({ hs = fakeHs, require = function(name)
+local env = setmetatable({ hs = fakeHs, io = { open = function(path)
+  assert(path:match("/herdr%-native/archive%.json$"))
+  if not archive then return nil, "unreadable", archiveError or 2 end
+  return { read = function() return archive == "object" and "{}" or "[" .. archive end, close = function() end }
+end }, require = function(name)
   if name == "helperFunctions" then return helpers end
   return require(name)
 end }, { __index = _G })
@@ -89,11 +100,39 @@ guard.run("new", action)
 reply("", 1)
 assert(acted == 2 and not guard.pending, "Process failure must clear the guard")
 
+local restored = acted
+for _, history in ipairs({ "nohistory", "localhistory", false }) do
+  archive = history
+  local start = #calls
+  guard.run("reopen", action)
+  restored = restored + 1
+  assert(acted == restored and #calls == start, "Local/empty/absent history bypasses remote checks")
+end
+archive = "history"
 guard.run("reopen", action)
-assert(calls[#calls].path:match("/herdr%-native$") and calls[#calls].args[1] == "check-connection")
-reply("")
-assert(acted == 3, "Restore keeps its archive-aware preflight")
-print("Connection guard: fast dispatch, offline, timeout, late keys, selection, local and failures passed")
+assert(calls[#calls].path:match("/hc$") and calls[#calls].args[1] == "machine", "Restore must avoid Python startup")
+reply("online"); reply("pong")
+restored = restored + 1
+assert(acted == restored, "Saved stable machine ID must resolve renamed machine")
+for _, catalog in ipairs({"missingmachine", "offline"}) do
+  guard.run("reopen", action); reply(catalog)
+  assert(acted == restored and not guard.pending, "Unavailable archived machine must fail closed")
+end
+guard.run("reopen", action); reply("online")
+archive = "newhistory"; reply("pong")
+assert(acted == restored and alerts[#alerts]:match("selection changed"))
+archive = "history"
+guard.run("reopen", action); reply("online")
+local lateRestore = callbacks[#callbacks]
+timers[#timers].callback(); lateRestore(0, "pong", "")
+assert(acted == restored and not guard.pending, "Restore timeout must reject late callbacks")
+for _, malformed in ipairs({"invalid", "world", "object", false}) do
+  archive, archiveError = malformed, 13
+  guard.run("reopen", action)
+  assert(acted == restored and not guard.pending, "Malformed/unreadable history must fail closed")
+end
+archive, archiveError = "history", nil
+print("Connection guard: fast dispatch, archive identity, offline, timeout and malformed inputs passed")
 
 -- Exercise the real Cmd+T/Cmd+W definitions through the real guard.
 fakeHs.logger = { new = function() return {} end }
@@ -107,7 +146,7 @@ local definitionsEnv = setmetatable({ hs = fakeHs, require = function(name)
   error("Unexpected dependency: " .. name)
 end }, { __index = _G })
 local definitions = assert(loadfile(root .. "/appBasedHotkeys.lua", "t", definitionsEnv))().definitions
-for _, expected in ipairs({ {"t", "tab.new"}, {"w", "compact-terminals-bar.close"} }) do
+for _, expected in ipairs({ {"t", "tab.new"} }) do
   local binding
   for _, def in ipairs(definitions) do
     if def.key == expected[1] and table.concat(def.mods, "+") == "cmd"
@@ -130,4 +169,19 @@ for _, expected in ipairs({ {"t", "tab.new"}, {"w", "compact-terminals-bar.close
   reply("world"); reply("offline")
   assert(#calls == start + 2, "Offline key must not create or close a tab")
 end
-print("Actual Cmd+T and Cmd+W bindings: guarded fast path and offline rejection passed")
+print("Actual Cmd+T binding: guarded fast path and offline rejection passed")
+
+local restoreBinding
+for _, def in ipairs(definitions) do
+  if def.key == "t" and table.concat(def.mods, "+") == "cmd+shift"
+    and def.only and def.only[1] == "dev.herdr.app" then restoreBinding = def end
+end
+assert(restoreBinding, "Actual Cmd+Shift+T binding exists")
+local start = #calls
+restoreBinding.action(); reply("online"); reply("pong")
+assert(#calls == start + 3 and calls[#calls].path:match("/herdr%-native$")
+  and calls[#calls].args[1] == "reopen", "Only actual durable restore may start Python")
+start = #calls
+restoreBinding.action(); reply("offline")
+assert(#calls == start + 1, "Offline Cmd+Shift+T cannot restore")
+print("Actual Cmd+Shift+T binding: fast archive preflight and durable restore passed")

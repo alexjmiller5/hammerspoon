@@ -34,9 +34,8 @@ local actions = {
     connection.run("split-down", function() nativeTask("herdr-app", { "do", "pane.split", "--direction", "down" }, "Could not split the pane") end)
   end,
   herdrCloseSession = function()
-    connection.run("close", function()
-      fastHerdr("close", "herdr-native", { "close" }, "Could not save the session; tab left open")
-    end)
+    -- Native close already captures, saves and revalidates the exact sessions.
+    fastHerdr("close", "herdr-native", { "close" }, "Could not save the session; tab left open")
   end,
   herdrReopenSession = function()
     connection.run("reopen", function()
