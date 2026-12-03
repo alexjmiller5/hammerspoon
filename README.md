@@ -161,42 +161,36 @@ terminal exits on success and shows errors until Return is pressed on failure.
 The shortcut reports an error when no saved SSH machine is selected. Ordinary
 Ghostty windows keep their normal shortcuts.
 
-### Transient authentication tab observation
+### Completed sign-in tabs (work profile)
 
-The work profile starts `profiles/work/transientTabs.lua`. This is observation
-only: it has no operation to close, navigate or activate a tab. With no configured
-rules it does not inspect the browser. It polls the configured work browser every
-10 seconds when rules exist; it never launches that browser. Each scan has a
-two-second AppleEvent timeout. JavaScript permission failures and browser error
-pages remain unclassified. A screenshot of a refused localhost connection is
-not proof of authentication success.
+The work profile can close a sign-in tab once a local rule matches its URL and
+the finished page shows the configured success text. Rules observe by default.
+Set `close = true` on each rule that may close tabs. The configured Chromium
+browser needs **View > Developer > Allow JavaScript from Apple Events** and
+permission for macOS Automation when prompted.
 
-Rules are user state in `hs.settings`, outside the repo. Configure them through
-the installed Hammerspoon CLI on the work machine (example values only):
+Configure rules through Hammerspoon's CLI. This stores them in local
+`hs.settings`:
 
 ```sh
-hs -c 'require("profiles.work.transientTabs").configure({{id="example-cli",host="localhost",pathPrefix="/",contains={"Signed in to Example CLI", "You can close this window"}}})'
+hs -c 'require("profiles.work.transientTabs").configure({{id="example-cli",host="localhost",path="/",contains={"Signed in to Example CLI","You can close this window"},close=true}})'
 hs -c 'print(hs.inspect(require("profiles.work.transientTabs").observations))'
 hs -c 'print(require("profiles.work.transientTabs").unavailableTabs)'
 hs -c 'require("profiles.work.transientTabs").configure({})'
 ```
 
-`host` is an exact lowercase hostname; ports and query values are ignored.
-Choose `path` for an exact pathname or `pathPrefix` for a pathname prefix,
-never both. Query and fragment values are ignored when matching. Existing
-prefix rules keep their behavior. Every literal phrase in `contains` must
-appear in rendered body text after loading finishes for a `success` observation.
-An empty phrase list or a missing phrase yields only `candidate`, never success.
-There are no built-in site rules. Store company-specific rules through this
-interface, never in source, fixtures or screenshots committed to the repository.
-Only window ID, tab ID, rule ID and status leave the classifier. Logs suppress
-unchanged observations and exclude URLs, callback tokens and body text.
+Use a lowercase exact `host` and either an exact `path` or a `pathPrefix`.
+An optional `query` list requires those parameter names to be present.
+Ports, parameter values and fragments are ignored for rule matching. Every
+phrase in `contains` must appear in the rendered text after loading finishes.
+A rule with an empty phrase list can only report candidates. Error pages and
+tabs that cannot be inspected stay open. Before closing, the worker checks
+that the same tab is still at the inspected URL and is done loading.
 
-Run `bun scripts/test-transient-tabs.mjs` for the classifier and
-`scripts/test-transient-tabs.lua <config-dir>` under plain Lua or Hammerspoon
-for settings/lifecycle/redaction. `scripts/test-shared-spotify-notes.lua` checks
-work-only startup. Pass `--compile` as the second argument to the Lua test
-on a Mac with Chrome installed to compile the actual AppleScript envelope
-without executing it. Actual Island automation/JavaScript permissions and live
-work-host observation need verification on that host before any closing feature
-is considered.
+There are no built-in site rules. Keep site-specific values in local settings.
+Console diagnostics report window IDs, tab IDs, rule IDs and statuses
+(`candidate`, `success`, or `closed`), plus a count of unavailable tabs.
+
+Run `bun scripts/test-transient-tabs.mjs` for rule and close behavior,
+`lua scripts/test-transient-tabs.lua .` for the Hammerspoon controller,
+and `lua scripts/test-shared-spotify-notes.lua .` for work-only startup.
