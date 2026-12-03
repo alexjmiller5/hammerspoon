@@ -169,9 +169,9 @@ real browser/key round-trip acceptance is separate from those isolated tests.
 
 **Work web hotkeys**: Cmd+Shift+\ toggles the active site's panel in Docs,
 Confluence, or Slack. Slack's web button owns its toggle; sending Cmd+Shift+D
-would collide with browser hotkeys. Unmodified U clicks Gmail's visible Undo
+would collide with browser hotkeys. U and Cmd+Z click Gmail's visible Undo
 notification only while the page has focus and no editor/search field does.
-Otherwise U passes through. Test dispatch and personal-profile compatibility
+Otherwise each shortcut passes through with its original modifiers. Test dispatch and personal-profile compatibility
 with `scripts/test-work-hotkeys.lua` through the hs CLI. Run
 `bun scripts/test-work-web-hotkeys.mjs <page-CDP-WebSocket-URL>` against a
 disposable `about:blank` tab for the browser DOM checks.

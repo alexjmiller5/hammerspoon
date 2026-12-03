@@ -191,6 +191,30 @@ check("Gmail U types normally when Undo is unavailable or editing", function()
   action("", "u")()
   assert(calls.stroke and calls.stroke.key == "u")
 end)
+check("Gmail Cmd+Z consumes a successful Undo click", function()
+  title, jsResult = "Inbox - Gmail", true
+  action("cmd", "z")()
+  assert(calls.js == undoCode and not calls.stroke)
+end)
+check("Gmail Cmd+Z passes through when Undo is unavailable or editing", function()
+  title = "Inbox - Gmail"
+  for _, result in ipairs({ false, "" }) do
+    calls, jsResult = {}, result
+    action("cmd", "z")()
+    assert(calls.js == undoCode and calls.stroke and calls.stroke.key == "z")
+    assert(table.concat(calls.stroke.mods, "+") == "cmd")
+  end
+  calls, jsResult = {}, nil
+  action("cmd", "z")()
+  assert(calls.js == undoCode and calls.stroke and calls.stroke.key == "z")
+  assert(table.concat(calls.stroke.mods, "+") == "cmd")
+end)
+check("Cmd+Z on other websites passes through without injecting JS", function()
+  title = "Example"
+  action("cmd", "z")()
+  assert(not calls.js and calls.stroke and calls.stroke.key == "z")
+  assert(table.concat(calls.stroke.mods, "+") == "cmd")
+end)
 check("U on other websites passes through without injecting JS", function()
   title = "Example"
   action("", "u")()

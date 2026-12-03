@@ -23,6 +23,8 @@ const expression = `(${function (code, slack, refresh) {
   if (location.href !== 'about:blank') throw new Error('Use a disposable about:blank tab');
   const run = new Function('location', 'return ' + code);
   const cases = [
+    ['Gmail Undo Send control', '<span id="link_undo" role="alert" tabindex="0" aria-live="assertive">Undo</span>', null, 'mail.google.com', true],
+    ['non-interactive alert', '<span role="alert" aria-live="assertive">Undo</span>', null, 'mail.google.com', false],
     ['visible Undo', '<div role="alert"><span role="link">Undo</span></div>', null, 'mail.google.com', true],
     ['native button', '<div role="status"><button>Undo</button></div>', null, 'mail.google.com', true],
     ['no Undo', '<div role="alert">Saved</div>', null, 'mail.google.com', false],

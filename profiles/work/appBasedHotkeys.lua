@@ -129,9 +129,9 @@ local actions = {
     if refreshed ~= true then hs.alert.show("Gmail Refresh control unavailable") end
   end,
 
-  -- u: click Gmail's visible Undo notification, without stealing text input
+  -- Click Gmail's visible Undo notification, without stealing text input
   -- from an editor, search box, the address bar, or another website.
-  undoGmail = function()
+  undoGmail = function(mods, key)
     if browser.frontTitle():find("Gmail", 1, true) then
       local undone = browser.js([[(function() {
         if (location.hostname !== 'mail.google.com' || !document.hasFocus()) return false;
@@ -139,6 +139,7 @@ local actions = {
         if (focused && (focused.isContentEditable ||
           focused.closest('input,textarea,select,[role="textbox"]'))) return false;
         var undo = [...document.querySelectorAll(
+          '#link_undo[role="alert"][tabindex="0"],' +
           '[role="alert"] [role="link"],[role="alert"] button,[role="alert"] a,' +
           '[role="status"] [role="link"],[role="status"] button,[role="status"] a')]
           .find(function(e) {
@@ -154,7 +155,7 @@ local actions = {
       })()]])
       if undone == true then return end
     end
-    passThrough({}, "u")
+    passThrough(mods, key)
   end,
 
   -- Slack DESKTOP app (kept alongside Slack web: Alex uses both)
@@ -197,7 +198,8 @@ M.definitions = {
   { mods = { "cmd" },          key = "k",      action = actions.searchCurrentSite,        only = browserOnly },
   { mods = {},                 key = "escape", action = actions.escapeOrClearGmailSearch, only = browserOnly },
   { mods = { "cmd", "shift" }, key = "r",      action = actions.refreshGmail,             only = browserOnly },
-  { mods = {},                 key = "u",      action = actions.undoGmail,                only = browserOnly },
+  { mods = {},        key = "u", action = function() actions.undoGmail({}, "u") end,        only = browserOnly },
+  { mods = { "cmd" }, key = "z", action = function() actions.undoGmail({ "cmd" }, "z") end, only = browserOnly },
   { mods = { "cmd", "shift" }, key = "delete", action = actions.deleteCurrentGoogleDoc,   only = browserOnly },
   { mods = { "cmd" },          key = "\\",     action = actions.slackToggleSidebar,      only = slackOnly },
   { mods = { "cmd" },          key = "k",      action = actions.slackSearch,             only = slackOnly },
