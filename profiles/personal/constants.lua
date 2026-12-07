@@ -4,6 +4,14 @@ M.profileName = "Personal"
 
 local home = os.getenv("HOME")
 
+local configDir = os.getenv("XDG_CONFIG_HOME") or (home .. "/.config")
+local irisOrigin = io.open(configDir .. "/hammerspoon/iris-sidebar-origin", "r")
+if irisOrigin then
+  local line = irisOrigin:read("*l")
+  M.irisSidebarOrigin = line and line:match("^https://[^/%?#%s]+$")
+  irisOrigin:close()
+end
+
 -- Application Bundle IDs
 M.appBundleIds = {
   browser        = "com.google.Chrome",

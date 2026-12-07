@@ -91,6 +91,24 @@ local actions = {
 
   -- Window Management
   windowCenter = windows.center,
+  windowCenterOrIrisSidebar = function()
+    local origin = profileConstants.irisSidebarOrigin
+    local app = hs.application.frontmostApplication()
+    if not origin or not app or app:bundleID() ~= constants.appBundleIds.chrome then
+      windows.center()
+      return
+    end
+    local ok, url = hs.osascript.applescript(
+      'tell application id "com.google.Chrome" to get URL of active tab of front window')
+    local current = hs.application.frontmostApplication()
+    if not current or current:pid() ~= app:pid() then return end
+    local tabOrigin = ok and type(url) == "string" and url:match("^https://[^/%?#]+")
+    if tabOrigin == origin then
+      hs.eventtap.keyStroke({ "cmd" }, "/", 0, app)
+    else
+      windows.center()
+    end
+  end,
   windowLeft = function() windows.place("left") end,
   windowRight = function() windows.place("right") end,
   windowMaximize = function() windows.place("maximize") end,
@@ -253,7 +271,7 @@ M.definitions = {
   {
     mods = { "cmd", "shift" },
     key = "/",
-    action = actions.windowCenter
+    action = actions.windowCenterOrIrisSidebar
   },
   {
     mods = { "ctrl", "alt", "shift" },
