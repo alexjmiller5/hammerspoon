@@ -233,6 +233,19 @@ function M.browserJS(bundleID, code)
   return ok and result or nil
 end
 
+-- Send the site its own shortcut without activating Chromium's tab-strip binding.
+function M.sendIrisSidebarShortcut(bundleID, origin)
+  local front = hs.application.frontmostApplication()
+  if not origin or not front or front:bundleID() ~= bundleID then return false end
+  return M.browserJS(bundleID, string.format([[(function() {
+    if (location.origin !== %q || !document.hasFocus()) return false;
+    return !(document.activeElement || document.body).dispatchEvent(new KeyboardEvent('keydown', {
+      key: String.fromCharCode(92), code: 'Backslash', metaKey: true,
+      bubbles: true, cancelable: true
+    }));
+  })()]], origin)) == true
+end
+
 -- true consumes the shortcut on a Verdict page, even while a control is unavailable.
 function M.toggleVerdictSidebar(bundleID)
   local front = hs.application.frontmostApplication()

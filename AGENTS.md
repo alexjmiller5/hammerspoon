@@ -155,13 +155,12 @@ Work Cmd+Shift+R clicks Gmail's visible, enabled Refresh control to fetch
 mail without reloading the page. Other sites retain the browser shortcut.
 If Gmail's control is unavailable, an alert appears instead of reloading.
 
-**Iris web sidebar**: Cmd+Shift+/ sends Cmd+/ to Chrome only on the
-exact HTTPS origin configured in the personal profile's
-`$XDG_CONFIG_HOME/hammerspoon/iris-sidebar-origin` file (defaults under
-`~/.config`). The browser's active tab URL and frontmost app are checked
-before sending the keystroke. The binding centers the focused window in
-other contexts. Hyper+/ always centers. Run
-`lua scripts/test-iris-sidebar-shortcut.lua .` for the dispatch checks.
+**Iris web sidebar**: Cmd+Shift+\ sends the page its Cmd+\ shortcut in
+personal Chrome on the exact HTTPS origin configured by
+$XDG_CONFIG_HOME/hammerspoon/iris-sidebar-origin (defaults under ~/.config).
+The dispatcher uses the same in-process Chromium JavaScript path as Verdict.
+Cmd+Shift+/ centers windows. Run scripts/test-iris-sidebar-shortcut.lua
+for the Iris, Verdict and centering dispatch checks.
 
 **Verdict sidebar**: Cmd+Shift+\ uses the shared in-process JavaScript helper
 to click button#vd-pane-toggle[data-action="toggle-review-controls"] on a

@@ -7,9 +7,11 @@ local constants        = require("constants")
 local M                = {}
 
 local actions          = {
-  verdictToggleSidebar = function()
+  toggleSiteSidebar = function()
     local app = hs.application.frontmostApplication()
     local id = app and app:bundleID()
+    if id == constants.appBundleIds.chrome
+        and helperFunctions.sendIrisSidebarShortcut(id, profileConstants.irisSidebarOrigin) then return end
     if id == constants.appBundleIds.chrome or id == constants.appBundleIds.island then
       helperFunctions.toggleVerdictSidebar(id)
     end
@@ -95,7 +97,7 @@ local apps = {
 }
 
 M.definitions          = {
-  { mods = { "cmd", "shift" }, key = "\\", action = actions.verdictToggleSidebar,
+  { mods = { "cmd", "shift" }, key = "\\", action = actions.toggleSiteSidebar,
     only = { constants.appBundleIds.chrome, constants.appBundleIds.island } },
   -- Google Maps PWA
   {

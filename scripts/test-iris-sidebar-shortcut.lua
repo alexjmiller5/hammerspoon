@@ -1,54 +1,52 @@
--- Test the actual global binding with fake front apps and Chrome tab URLs.
+-- Exercise personal browser dispatch through the same shared helpers as Verdict.
 local root = arg[1] or "."
-local calls, front, url, automationOK, race = {}, nil, nil, true, false
-local chrome = { bundleID = function() return "com.google.Chrome" end, pid = function() return 12 end }
-local other = { bundleID = function() return "org.example.editor" end, pid = function() return 13 end }
+local chrome, island = "com.google.Chrome", "io.island.Island"
 local origin = "https://iris.example"
-local profile = { irisSidebarOrigin = origin, appBundleIds = { browser = "com.google.Chrome" }, paths = {} }
-local hyper = { "cmd", "shift", "alt", "ctrl" }
-local env = setmetatable({ hs = {
-  application = { frontmostApplication = function() return front end },
-  osascript = { applescript = function(script)
-    assert(script:find('tell application id "com.google.Chrome"', 1, true))
-    calls.read = true
-    if race then front = other end
-    return automationOK, url
-  end },
-  eventtap = { keyStroke = function(modifiers, key, delay, target)
-    assert(#modifiers == 1 and modifiers[1] == "cmd" and key == "/" and delay == 0 and target == chrome)
-    calls.remap = true
-  end },
-}, require = function(name)
-  if name == "constants" then return { hyperKeyMods = hyper, appBundleIds = { chrome = "com.google.Chrome" }, paths = {} } end
-  if name == "activeProfile" then return { require = function() return profile end } end
-  if name == "helperFunctions" then return {} end
-  if name == "windowManagement" then return { center = function() calls.center = true end } end
+local calls, front, irisResult = {}, chrome, true
+local env = setmetatable({hs = {
+  logger = {new = function() return {} end},
+  application = {frontmostApplication = function() return {bundleID = function() return front end} end},
+  osascript = {applescript = function(script)
+    calls[#calls + 1] = script
+    return true, script:find(origin, 1, true) and irisResult or false
+  end},
+}}, {__index = _G})
+local helpers, centered
+local hyper = {"cmd", "shift", "alt", "ctrl"}
+env.require = function(name)
+  if name == "profiles.personal.constants" then return {irisSidebarOrigin = origin, appBundleIds = {}} end
+  if name == "constants" then return {appBundleIds = {chrome = chrome, island = island}, hyperKeyMods = hyper} end
+  if name == "activeProfile" then return {require = function() return {appBundleIds = {}, paths = {}} end} end
+  if name == "helperFunctions" then return helpers end
+  if name == "windowManagement" then return {center = function() centered = true end} end
+  if name == "hyperKey" then return {} end
   error(name)
-end }, { __index = _G })
-local keys = assert(loadfile(root .. "/globalHotkeys.lua", "t", env))().definitions
-local dispatch, hyperCenter
-for _, def in ipairs(keys) do
-  if def.key == "/" and table.concat(def.mods, "+") == "cmd+shift" then dispatch = def.action end
-  if def.key == "/" and def.mods == hyper then hyperCenter = def.action end
 end
-front, url = chrome, origin .. "/workspace/?x=1"
-dispatch()
-assert(calls.remap and not calls.center, "Cmd+Shift+/ must send Cmd+/ on the configured Iris origin")
-for _, invalid in ipairs({origin .. ".example/workspace", "http://iris.example/", "https://other.example/?next=" .. origin}) do
-  calls, url = {}, invalid
-  dispatch()
-  assert(calls.read and calls.center and not calls.remap, "other origins retain window centering")
+helpers = assert(loadfile(root .. "/helperFunctions.lua", "t", env))()
+local definitions = assert(loadfile(root .. "/profiles/personal/appBasedHotkeys.lua", "t", env))().definitions
+local dispatch
+for _, def in ipairs(definitions) do
+  if def.key == "\\" and table.concat(def.mods, "+") == "cmd+shift" then
+    assert(not dispatch, "duplicate browser sidebar shortcut")
+    dispatch = def.action
+  end
 end
-calls, front = {}, other
+assert(dispatch, "missing browser shortcut")
 dispatch()
-assert(not calls.read and calls.center and not calls.remap)
-calls, front, url = {}, chrome, origin .. "/workspace/"
-hyperCenter()
-assert(calls.center and not calls.read)
-calls, automationOK = {}, false
+assert(#calls == 1 and calls[1]:find("location.origin", 1, true) and calls[1]:find("Backslash", 1, true),
+  "Iris should receive a scoped Cmd+backslash without invoking the browser sidebar")
+calls, irisResult = {}, false
 dispatch()
-assert(calls.read and calls.center and not calls.remap)
-calls, automationOK, race = {}, true, true
+assert(#calls == 2 and calls[2]:find("vd-review", 1, true), "Verdict still handles its own pages")
+calls, front = {}, island
 dispatch()
-assert(calls.read and not calls.remap and not calls.center, "changing front app during lookup must not send a shortcut")
-print("Iris origin remap and window centering fallback passed")
+assert(#calls == 1 and calls[1]:find("vd-review", 1, true), "Island keeps its Verdict behavior")
+local globals = assert(loadfile(root .. "/globalHotkeys.lua", "t", env))().definitions
+for _,def in ipairs(globals) do
+  if def.key == "/" and table.concat(def.mods, "+") == "cmd+shift" then
+    calls, front = {}, chrome
+    def.action()
+    assert(centered and #calls == 0, "Cmd+Shift+slash remains window centering")
+  end
+end
+print("Iris, Verdict and window centering shortcut dispatch passed")
