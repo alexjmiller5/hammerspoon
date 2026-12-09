@@ -23,8 +23,8 @@ end
 
 local actions = {
   -- App Launchers
-  launchHerdr = function()
-    hs.application.launchOrFocusByBundleID(constants.appBundleIds.herdr)
+  launchRex = function()
+    hs.application.launchOrFocusByBundleID(constants.appBundleIds.rex)
   end,
   launchGhostty = function()
     hs.application.launchOrFocusByBundleID(constants.appBundleIds.ghostty)
@@ -116,7 +116,7 @@ local actions = {
 -- Hotkey Definitions Table
 M.definitions = {
   -- App Launchers
-  { mods = { "alt" }, key = "h", action = actions.launchHerdr },
+  { mods = { "cmd" }, key = "h", action = actions.launchRex },
   {
     mods = { "alt" },
     key = "t",
