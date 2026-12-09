@@ -116,7 +116,7 @@ local actions = {
 -- Hotkey Definitions Table
 M.definitions = {
   -- App Launchers
-  { mods = { "cmd" }, key = "h", action = actions.launchRex },
+  { mods = { "alt" }, key = "h", action = actions.launchRex },
   {
     mods = { "alt" },
     key = "t",
