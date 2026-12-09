@@ -18,7 +18,6 @@ hs.hotkey.setLogLevel("warning")
 
 local helperFunctions = require("helperFunctions")
 local watcherFunctions = require("watcherFunctions")
-local herdrHotkeys = require("herdrHotkeys")
 local globalDefHotkeyDefinitions = require("globalHotkeys").definitions
 local AppBasedHotkeyDefintions = require("appBasedHotkeys").definitions
 
@@ -43,9 +42,6 @@ end
 -- 1. App Based Hotkey Watcher
 MainAppWatcher = watcherFunctions.createAppBasedHotkeyWatcher(AppBasedHotkeyRegistry)
 MainAppWatcher:start()
-
--- Herdr's macOS-style shortcuts, live only in windows opened by hdr/herdr
-HerdrWindowFilter = herdrHotkeys.start()
 
 SpotifyMediaKeyWatcher = watcherFunctions.createSpotifyMediaKeyWatcher():start()
 
