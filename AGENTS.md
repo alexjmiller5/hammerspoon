@@ -185,9 +185,9 @@ disposable `about:blank` tab for the browser DOM checks.
 
 **Copy confirmation**: The shared `CopyConfirmationWatcher` shows a half-second
 fading "Text Copied" badge at the focused screen's bottom-right corner for
-nonempty text clipboard updates while Ghostty is frontmost. It never displays
+nonempty text clipboard updates while Rex or Ghostty is frontmost. It never displays
 or stores the copied text. This detects clipboard
-changes, including copies from programs inside Ghostty, rather than their source.
+changes, including copies from programs inside either terminal, rather than their source.
 Run its behavior check with
 `hs -c 'print(pcall(dofile, hs.configdir .. "/scripts/test-copy-confirmation.lua"))'`.
 
