@@ -22,6 +22,7 @@ M.appBundleIds = {
   mail           = "com.apple.mail",
   messages       = "com.apple.MobileSMS",
   iris           = "com.alexmiller.iris.desktop",
+  notionCalendar = "com.cron.electron",
   photos         = "com.apple.Photos",
   whatsapp       = "net.whatsapp.WhatsApp",
   onePassword    = "com.1password.1password",
