@@ -21,27 +21,6 @@ local actions          = {
     hs.eventtap.keyStroke({ "cmd", "alt" }, "i")
   end,
 
-  -- Notion
-  copyNotionId = function()
-    if helperFunctions.tryMenuItem({ "Edit", "Copy Link to Current Page" }) then
-      hs.timer.doAfter(0.1, function()
-        local url = hs.pasteboard.getContents()
-        if not url then return end
-        local clean_path = url:gsub("?.*", "")
-        local id = clean_path:sub(-32)
-        if id:match("^[a-fA-F0-9]+$") then
-          hs.pasteboard.setContents(id)
-          hs.alert.show("Notion ID Copied:\n" .. id)
-        else
-          hs.alert.show("No valid Notion ID found")
-        end
-      end)
-    else
-      hs.alert.show("Could not find 'Copy Link' menu item")
-    end
-  end,
-  notionNewShifted = function() helperFunctions.tryMenuItem({ "File", "New Window" }) end,
-
   sendUrlToReceptor = function()
     local ok, url = hs.osascript.applescript(
       'tell application id "com.google.Chrome" to get URL of active tab of front window')
@@ -83,11 +62,10 @@ local actions          = {
 }
 
 -- App bundle-ID lists for `only`/`except`, defined once and shared so a repeated
--- app (Notion, Messages, Texts, 1Password each appear multiple times) isn't
+-- app (such as Messages or 1Password) isn't
 -- spelled out on every definition. These lists are only read, never mutated.
 local apps = {
   googleMaps  = { profileConstants.appBundleIds.googleMaps },
-  notion      = { profileConstants.appBundleIds.notion },
   chrome      = { constants.appBundleIds.chrome },
   t3Chat      = { profileConstants.appBundleIds.t3Chat },
   messages    = { profileConstants.appBundleIds.messages },
@@ -107,19 +85,6 @@ M.definitions          = {
     only = apps.googleMaps
   },
 
-  -- Notion
-  {
-    mods = { "cmd", "shift" },
-    key = "i",
-    action = actions.copyNotionId,
-    only = apps.notion
-  },
-  {
-    mods = { "cmd" },
-    key = "n",
-    action = actions.notionNewShifted,
-    only = apps.notion
-  },
   -- Chrome
   {
     mods = { "cmd", "shift" },
