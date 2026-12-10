@@ -11,9 +11,20 @@ local actions          = {
     local app = hs.application.frontmostApplication()
     local id = app and app:bundleID()
     if id == constants.appBundleIds.chrome
-        and helperFunctions.sendIrisSidebarShortcut(id, profileConstants.irisSidebarOrigin) then return end
+        and helperFunctions.sendIrisShortcut(id, profileConstants.irisSidebarOrigin, "\\", "Backslash") then return end
     if id == constants.appBundleIds.chrome or id == constants.appBundleIds.island then
       helperFunctions.toggleVerdictSidebar(id)
+    end
+  end,
+  duplicateIrisRow = function()
+    local app = hs.application.frontmostApplication()
+    if not app then return end
+    local id = app:bundleID()
+    if id == profileConstants.appBundleIds.iris then
+      hs.eventtap.keyStroke({"cmd"}, "d", 0, app)
+    elseif id == constants.appBundleIds.chrome
+        and not helperFunctions.sendIrisShortcut(id, profileConstants.irisSidebarOrigin, "d", "KeyD") then
+      app:selectMenuItem({"Bookmarks", "Bookmark All Tabs…"})
     end
   end,
   -- PWA
@@ -77,6 +88,8 @@ local apps = {
 M.definitions          = {
   { mods = { "cmd", "shift" }, key = "\\", action = actions.toggleSiteSidebar,
     only = { constants.appBundleIds.chrome, constants.appBundleIds.island } },
+  { mods = { "cmd", "shift" }, key = "d", action = actions.duplicateIrisRow,
+    only = { constants.appBundleIds.chrome, profileConstants.appBundleIds.iris } },
   -- Google Maps PWA
   {
     mods = { "cmd", "shift" },

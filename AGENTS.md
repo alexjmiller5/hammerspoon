@@ -160,7 +160,9 @@ personal Chrome on the exact HTTPS origin configured by
 $XDG_CONFIG_HOME/hammerspoon/iris-sidebar-origin (defaults under ~/.config).
 The dispatcher uses the same in-process Chromium JavaScript path as Verdict.
 Cmd+Shift+/ centers windows. Run scripts/test-iris-sidebar-shortcut.lua
-for the Iris, Verdict and centering dispatch checks.
+for the Iris, Verdict and centering dispatch checks. Cmd+Shift+D sends
+Cmd+D to Iris in Chrome or the desktop app to duplicate selected rows.
+Other Chrome tabs keep Bookmark All Tabs.
 
 **Verdict sidebar**: Cmd+Shift+\ uses the shared in-process JavaScript helper
 to click button#vd-pane-toggle[data-action="toggle-review-controls"] on a
