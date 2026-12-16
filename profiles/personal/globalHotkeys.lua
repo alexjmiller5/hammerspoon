@@ -85,8 +85,8 @@ local actions = {
   pasteLatestMailOtp = otpMail.pasteLatest,
 
   -- Shortcuts
-  -- Cochlea's Capture song in the background; the result arrives as its notification
-  captureSongWithCochlea = function() helpers.runTask("/usr/bin/open", { "-g", "cochlea://capture" }) end,
+  -- Capture Song chooses Apple recognition or offline Cochlea recording.
+  captureSongWithCochlea = function() helpers.runTask("/usr/bin/shortcuts", { "run", "1141289A-7BBF-4270-8FBB-3F2B81F6CD1C" }) end,
   -- Receptor's capture panel; source names the hotkey, logged on the Synapse execution
   receptor = function(key)
     return function()

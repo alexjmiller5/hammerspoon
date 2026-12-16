@@ -105,7 +105,7 @@ Receptor through its background deep link and shows a brief centered
 "Queued in Receptor" alert once the handoff succeeds; failed URL reads and
 process launches report errors instead. Hyper+C in Chrome sends Ctrl+Option+C
 (Verdict pages toggle comment mode on it; a page never sees Hyper, which is
-a Hammerspoon modal). Hyper+T toggles an already enrolled
+a Hammerspoon modal). Hyper+S runs the synced Capture Song shortcut by ID. Hyper+T toggles an already enrolled
 Tailscale connection. Cmd+F7/F8/F9 control Spotify directly in both profiles. The shared
 `SpotifyMediaKeyWatcher` also handles Cmd with the
 physical previous/play/next media keys, so Fn is unnecessary in media-key

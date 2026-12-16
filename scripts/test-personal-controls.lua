@@ -49,7 +49,12 @@ env.require = function(name)
   end
   return cache[name]
 end
+cache.activeProfile = { require = function(name) return cache["profiles.personal." .. name] end }
+cache.windowManagement = {}
 local definitions = env.require("profiles.personal.globalHotkeys").definitions
+for _, def in ipairs(env.require("globalHotkeys").definitions) do
+  table.insert(definitions, def)
+end
 local function action(mods, key)
   for _, def in ipairs(definitions) do
     if table.concat(def.mods, "+") == mods and def.key == key then return def.action end
@@ -147,8 +152,8 @@ end
 assert(table.concat(playback, " ") == "next playpause previous", "media keys must target Spotify directly")
 action("cmd+alt+ctrl+shift", "s")()
 local capture = processes[#processes]
-assert(capture.path == "/usr/bin/open" and table.concat(capture.args, " ") == "-g cochlea://capture",
-  "Hyper+S must start a Cochlea capture asynchronously without taking focus")
+assert(capture.path == "/usr/bin/shortcuts" and table.concat(capture.args, " ") == "run 1141289A-7BBF-4270-8FBB-3F2B81F6CD1C",
+  "Hyper+S must run the synced Capture Song shortcut by ID")
 local priorErrors = #errors
 complete(1)
 assert(#errors == priorErrors + 1, "capture launch failures must use the shared error-reporting runner")
