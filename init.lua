@@ -7,6 +7,8 @@ require("hs.ipc")
 -- Global so the console can call opUnlock.request; the mini asks through the
 -- file opUnlock.lua watches.
 opUnlock = require("opUnlock")
+-- Pending 1Password writes from the mini pop up here (opApprove.lua).
+opApprove = require("opApprove")
 
 -- hs.hotkey logs every enable/disable at info level. The app-based hotkey
 -- watcher toggles dozens per app switch, and each line is mirrored to
