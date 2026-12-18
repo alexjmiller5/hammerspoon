@@ -9,6 +9,7 @@ local M = {}
 local log = hs.logger.new("opUnlock", "info")
 M.host = "mac-mini-tailscale"
 M.hours = 24
+M.grace = 1.5 -- seconds a fresh prompt ignores Cancel
 
 local function trim(s) return (tostring(s or ""):gsub("%s+$", "")) end
 
@@ -50,11 +51,15 @@ function M.request(reason)
   M.busyUntil = math.huge -- until the prompt is answered
   -- Deferred so the watcher callback returns before the dialog blocks.
   hs.timer.doAfter(0, function()
-    hs.application.launchOrFocus("Hammerspoon")
-    local button, password = hs.dialog.textPrompt(
-      "Unlock 1Password on the mini",
-      (reason or "an agent asked") .. "\n\nAccount password; memory only, " .. M.hours .. "h window.",
-      "", "Unlock", "Cancel", true)
+    local button, password
+    repeat -- a Cancel within the grace period is a stray keystroke from typing: ask again
+      hs.application.launchOrFocus("Hammerspoon")
+      local shown = now()
+      button, password = hs.dialog.textPrompt(
+        "Unlock 1Password on the mini",
+        (reason or "an agent asked") .. "\n\nAccount password; memory only, " .. M.hours .. "h window.",
+        "", "Unlock", "Cancel", true)
+    until (button == "Unlock" and password ~= "") or now() - shown >= M.grace
     if button == "Unlock" and password ~= "" then unlock(password) else M.busyUntil = nil end
   end)
   return "queued"

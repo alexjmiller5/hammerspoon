@@ -7,6 +7,7 @@
 local M = {}
 local log = hs.logger.new("opApprove", "info")
 M.host = "mac-mini-tailscale"
+M.grace = 1.5 -- seconds a fresh dialog ignores clicks and keys
 
 local dir = os.getenv("HOME") .. "/.local/state/op-approve"
 local file = dir .. "/request"
@@ -34,9 +35,13 @@ local function show()
   if not ids or not ids:match("%S") then return end
   open = true
   hs.timer.doAfter(0, function()
-    hs.application.launchOrFocus("Hammerspoon")
-    local button = hs.dialog.blockAlert("Approve 1Password changes on the mini?",
-      body .. "\nEnter approves all of these.", "Approve", "Deny", "warning")
+    local button
+    repeat -- an answer within the grace period is a stray keystroke from typing: ask again
+      hs.application.launchOrFocus("Hammerspoon")
+      local shown = hs.timer.secondsSinceEpoch()
+      button = hs.dialog.blockAlert("Approve 1Password changes on the mini?",
+        body .. "\nEnter approves all of these.", "Approve", "Deny", "warning")
+    until hs.timer.secondsSinceEpoch() - shown >= M.grace
     open = false
     decide(ids, button == "Approve")
     show() -- a batch that arrived meanwhile
