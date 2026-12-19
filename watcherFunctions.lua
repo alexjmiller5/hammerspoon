@@ -12,9 +12,6 @@ function M.createAppBasedHotkeyWatcher(registry)
   return hs.application.watcher.new(function(appName, eventType, appObject)
     if eventType == hs.application.watcher.activated then
       previousBundleID = helperFunctions.updateActiveAppHotkeys(appObject, registry, previousBundleID)
-      if appObject and appObject:bundleID() == constants.appBundleIds.herdr then
-        helperFunctions.runTask("/bin/zsh", { "-lc", "herdr-native titles" })
-      end
     end
   end)
 end
@@ -89,12 +86,7 @@ function M.createGhosttyCommandClickWatcher()
     if flags.cmd and not flags.alt and not flags.ctrl and not flags.shift then
       local app = hs.application.frontmostApplication()
       if app and app:bundleID() == constants.appBundleIds.ghostty then
-        if require("herdrHotkeys")._isHerdrWindow(hs.window.focusedWindow()) then
-          -- Herdr owns labeled links; translate the gesture before Ghostty drops Command.
-          flags.cmd, flags.ctrl = nil, true
-        else
-          flags.shift = true
-        end
+        flags.shift = true
         event:setFlags(flags)
       end
     end

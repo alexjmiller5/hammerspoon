@@ -61,25 +61,6 @@ init.lua                 # Entry point - loads modules, binds hotkeys, starts wa
                          # (see profiles/work/constants.lua for its shape)
 ```
 
-Remote create, restore, split and pane shortcuts run through
-`herdrConnection.lua`: asynchronous read-only app/Core CLI preflight without
-Python startup per key. Restore reads the durable local archive, resolves its
-stable machine ID against the current catalog, probes that machine and rechecks
-the archive entry before dispatching the unchanged native restore action.
-The 1.5-second outer deadline allows one check at a time, with no queued action
-or late-response replay. Remote checks revalidate selection before dispatch.
-Failed checks show a short alert. Local tab navigation and reconnect bypass
-the guard. Run `lua scripts/test-herdr-connection.lua .` for the actual create/
-restore bindings, offline, timeout, malformed responses and late callbacks.
-
-Native Herdr hotkeys dispatch installed binaries directly from the per-user Nix
-profile, without login shells. The custom compact bar handles global next/previous
-and close commands in process; other layouts fall back to the native CLI helpers.
-Close skips the redundant connection probe: its native helper captures the exact
-sessions, durably saves them and revalidates their identities before closing.
-Close failures remain visible and restore uses the durable native archive.
-`scripts/test-herdr-navigation.lua` verifies dispatch and fallback without focus changes.
-
 ### Key Patterns
 
 **Charger sound**: The personal profile plays `assets/mario-waow.mp3` when
@@ -131,11 +112,10 @@ and releases to prevent a second system action. Check with
 
 **Pass-through pattern**: When an app-based hotkey needs to temporarily let the original keystroke through (e.g. the work profile's `passThrough` re-sends the very keystroke that triggered it, which would otherwise re-trigger itself), use `helperFunctions.disableHotkeysForApp()` before sending the keystroke, then `enableHotkeysForApp()` in a `hs.timer.doAfter()` callback.
 
-**Profile System**: `profiles/<name>/` dirs extend the base config; the active one is chosen at runtime by `activeProfile.lua`, which reads `~/.config/hammerspoon-profile` (one line: `personal` or `work` - written per machine by nix-config; defaults to `personal` if absent). The selected `profiles/<name>/init.lua` loads after the main init and adds hotkeys to the same global `AppBasedHotkeyRegistry`, via `pcall` so a broken profile doesn't crash the config. Main-config modules that need the active profile's constants use `require("activeProfile").require("constants")`. Everything the main `init.lua` starts before the profile loads - the app-based hotkey watcher, the "Text Copied" badge, Ghostty Command-click, the windowless app reaper, Herdr shortcuts and Hyper - runs in every profile; a profile only adds to it.
+**Profile System**: `profiles/<name>/` dirs extend the base config; the active one is chosen at runtime by `activeProfile.lua`, which reads `~/.config/hammerspoon-profile` (one line: `personal` or `work` - written per machine by nix-config; defaults to `personal` if absent). The selected `profiles/<name>/init.lua` loads after the main init and adds hotkeys to the same global `AppBasedHotkeyRegistry`, via `pcall` so a broken profile doesn't crash the config. Main-config modules that need the active profile's constants use `require("activeProfile").require("constants")`. Everything the main `init.lua` starts before the profile loads - the app-based hotkey watcher, the "Text Copied" badge, Ghostty Command-click, the windowless app reaper and Hyper - runs in every profile; a profile only adds to it.
 
-**Shared launchers**: Option+H launches or focuses the native Herdr app.
-Option+T retains Ghostty. Check the Herdr binding with
-`scripts/test-herdr-launcher.lua`. Option+A opens Apple Notes. Option+B (new window),
+**Shared launchers**: Option+H launches or focuses Rex.
+Option+T retains Ghostty. Option+A opens Apple Notes. Option+B (new window),
 Option+I (incognito) and Option+Shift+B/I (clipboard search) run the active
 profile's `appBundleIds.browser` - Chrome on personal, Island on work - with
 Chromium's `--new-window`/`--incognito` switches; `helpers.appExecutable`
@@ -222,47 +202,8 @@ Hammerspoon are explicitly exempt. It quits with `app:kill()` (Quit AppleEvent,
 save prompts intact). Run its behavior check with
 `hs -c 'print(pcall(dofile, hs.configdir .. "/scripts/test-windowless-app-reaper.lua"))'`.
 
-**Native Herdr close/restore**: Cmd+W snapshots exact registered agent
-identities and split topology before ending a native tab. Cmd+Shift+T restores
-it through `herdr-native reopen`. Unknown identities leave the tab open;
-errors appear as alerts. Automatic titles refresh on core events and app
-activation, preserve manual labels, and do not depend on the layout.
-
-**Native Herdr navigation**: Cmd+Shift+[/] runs the Nix-installed
-`herdr-navigate previous/next`, only while `dev.herdr.app` is frontmost.
-It traverses every open tab, including shells, in machine/space/tab order,
-wraps at the ends, and skips settled tabs. It uses app IDs from `herdr-app ls`
-and does not depend on a layout's agent order. Check with
-`scripts/test-herdr-navigation.lua`.
-
-**Herdr shortcuts**: `herdrHotkeys.lua` gives Herdr the macOS shortcuts
-(Cmd+T, Cmd+Shift+[/], Cmd+1..9, splits, sidebar, detach, ...) by typing its
-ctrl+b prefix plus the matching key. Ghostty's own key table could do this, but
-an active key table paints an indicator pill Ghostty has no option to hide.
-
-- **Scoped per window, not per app.** The hotkeys are enabled only while a
-  marked window is focused, so ordinary Ghostty windows keep Cmd+T, Cmd+W and
-  the rest of their native shortcuts.
-- **`herdr-window` claims its window with a sentinel file**
-  (`$XDG_STATE_HOME/herdr-window/pending`, consumed by the `windowCreated`
-  subscription) rather than an `hs -c` call, so opening a terminal never waits
-  on - or fails with - the IPC port. A sentinel older than 30s is ignored.
-- **Marked ids persist in `hs.settings`** and are pruned at load; a window
-  closed while Hammerspoon was off can leave a stale id, which only matters if
-  macOS hands that id to a new Ghostty window.
-- **Adopt a herdr window that predates the marks** (or one opened another way)
-  by focusing it and running
-  `hs -c 'require("herdrHotkeys").markFocusedWindow()'`.
-- **The prefix keys it types are pinned in nix-config's `home/herdr.nix`**, so
-  a changed Herdr default cannot silently move a shortcut; `herdr config check`
-  validates the pairs. Change one side, change the other.
-
-Run its behavior check with
-`hs -c 'print(pcall(dofile, hs.configdir .. "/scripts/test-herdr-hotkeys.lua"))'`.
-
-**Ghostty links**: `GhosttyCommandClickWatcher` translates Command-only left-click and hover
-events to Control in marked Herdr windows, where Herdr owns labeled links.
-Other Ghostty windows add Shift for native link opening. Keyboard events
+**Ghostty links**: `GhosttyCommandClickWatcher` adds Shift to Command-only left-click and hover
+events in Ghostty for native link opening. Keyboard events
 and other modifier combinations pass through.
 Run `scripts/test-ghostty-command-click.lua` through the hs CLI.
 
@@ -280,8 +221,8 @@ English labels. `scripts/test-chromium-new-tab.lua` checks routing and fallback.
 
 The app watcher owns both initial activation and the previous bundle ID.
 Do not enable initial app bindings separately in init.lua: that loses the
-previous app on the first activation event and leaks Herdr shortcuts.
-`scripts/test-app-hotkey-scope.lua` reproduces reload-in-Herdr then Chrome.
+previous app on the first activation event and leaks its shortcuts.
+`scripts/test-app-hotkey-scope.lua` reproduces reload-in-Rex then Chrome.
 
 ### Adding New Hotkeys
 
@@ -384,16 +325,6 @@ Spotify hides itself whenever it loses application focus, using the native
 Hide action so playback continues. Option+S launches or brings it back.
 `SpotifyAutoHideWatcher` runs in both profiles; verify its event handling with
 `scripts/test-spotify-auto-hide.lua` through the hs CLI.
-
-### Herdr Recovery
-
-`herdrHotkeys.lua` binds Cmd+Shift+R only in marked Herdr windows. Recovery
-reads the local installed Herdr catalog and opens a separate local Ghostty
-terminal for native `machine reconnect` against its selected enabled machine.
-Never send recovery into a remote pane or restart a server. No machine IDs or
-SSH targets belong in source. Check with `scripts/test-herdr-hotkeys.lua`.
-
-Native Herdr Cmd+[/] cycles panes across split directions; Cmd+Shift+R reconnects the selected remote machine through herdr-native.
 
 Work Notes Cmd+\ selects View > Show Folders or Hide Folders through the shared
 menu helper. It is scoped only to Notes; unavailable menus report an error.

@@ -4,7 +4,6 @@ M.hyperKeyMods = { "cmd", "alt", "ctrl", "shift" }
 
 -- Application Bundle IDs
 M.appBundleIds = {
-  herdr          = "dev.herdr.app",
   rex            = "com.superlogical.rex",
   ghostty        = "com.mitchellh.ghostty",
   notes          = "com.apple.Notes",

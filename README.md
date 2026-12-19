@@ -49,7 +49,7 @@ English browser menus and native group announcements are required for group
 retention. Other applications retain their own Cmd+T.
 
 The app hotkey watcher initializes its current-app state before listening for
-focus changes, so a reload in Herdr cannot leave its Cmd+T enabled in Chrome.
+focus changes, so a reload in one app cannot leave its shortcuts enabled in Chrome.
 Check with `scripts/test-chromium-new-tab.lua` and
 `scripts/test-app-hotkey-scope.lua` through `hs -c`.
 
@@ -150,16 +150,6 @@ Spotify hides itself whenever it loses application focus, using the native
 Hide action so playback continues. Option+S launches or brings it back.
 `SpotifyAutoHideWatcher` runs in both profiles; verify its event handling with
 `scripts/test-spotify-auto-hide.lua` through the hs CLI.
-
-## Herdr reconnect
-
-Cmd+Shift+R in a marked Herdr Ghostty window opens a local Ghostty terminal
-running `herdr machine reconnect` for the selected, enabled saved SSH machine.
-The existing Herdr window and remote agents stay running. Approve native SSH
-authentication if requested; open clients retry within 30 seconds. The recovery
-terminal exits on success and shows errors until Return is pressed on failure.
-The shortcut reports an error when no saved SSH machine is selected. Ordinary
-Ghostty windows keep their normal shortcuts.
 
 ### Completed sign-in tabs (work profile)
 

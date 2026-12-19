@@ -40,8 +40,8 @@ local function context(profile)
     reportError = function(message) errors[#errors+1]=message end,
   }
   local env = setmetatable({ hs = fake, require = false }, { __index = _G })
-  local cache = { ["profiles.work.transientTabs"] = { start = function() starts.transient = (starts.transient or 0)+1; return inert end }, helperFunctions = helpers, windowManagement = {}, opUnlock = {},
-    ["hs.ipc"] = {}, herdrHotkeys = { start = function() return inert end },
+  local cache = { ["profiles.work.transientTabs"] = { start = function() starts.transient = (starts.transient or 0)+1; return inert end }, helperFunctions = helpers, windowManagement = {}, opUnlock = {}, opApprove = {},
+    ["hs.ipc"] = {},
     hyperKey = { start = function() return inert end },
     ["profiles.work.browser"] = {},
     ["profiles.personal.screenSharingPlacement"] = { start = function() return inert end },
