@@ -4,7 +4,8 @@
 -- port, so a watched file is the transport); this shows a secure prompt,
 -- then runs `op-unlock --stdin <hours>` on the mini with the password on
 -- stdin. The password lives in this process, the ssh channel and the mini's
--- `op signin`; it is never written anywhere.
+-- `op signin`; it is never written anywhere. The approver key's public half
+-- (op-approve-key pubkey) follows it as a second line.
 local M = {}
 local log = hs.logger.new("opUnlock", "info")
 M.host = "mac-mini-tailscale"
@@ -32,7 +33,10 @@ local function now() return hs.timer.secondsSinceEpoch() end
 
 local function unlock(password)
   M.busyUntil = now() + M.signinTimeout
-  M.sshWithInput({ "op-unlock", "--stdin", tostring(M.hours) }, password .. "\n", function(code, out, err)
+  -- The approver key rides along, so approvals in this window take Touch ID (opApprove.lua).
+  local key, ok = hs.execute(require("opApprove").keyTool .. " pubkey")
+  if not ok then log.w("no approver key; approvals will need the password: " .. tostring(key)); key = "" end
+  M.sshWithInput({ "op-unlock", "--stdin", tostring(M.hours) }, password .. "\n" .. trim(key) .. "\n", function(code, out, err)
     M.busyUntil = nil
     if code == 0 then
       hs.alert.show("mini " .. trim(out))
