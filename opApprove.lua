@@ -1,9 +1,10 @@
 -- Approve 1Password writes that agents on the mini queue in op-broker. The
 -- mini's notify hook writes the pending batch here over ssh (first line: the
--- request ids, then one summary per request, secrets masked). Agents on the
--- mini share the broker's socket, so an approval needs a proof they cannot
--- make: a Touch ID signature from op-approve-key over exactly the ids and
--- summaries shown (its public key went to the broker with the unlock), or,
+-- request ids, then summaries). Only the ids are trusted: the text shown and
+-- signed comes from the broker itself (`op-approve --show`), one line per
+-- request with its nonce, request hash and summary, secrets masked. Agents on
+-- the mini share the broker's socket, so an approval needs a proof they cannot
+-- make: a Touch ID signature from op-approve-key over exactly that text, or,
 -- when that fails (a window opened from the phone), the account password.
 -- Enter approves, then Touch ID. Requests that arrive while the dialog is
 -- open come up in the next one.
@@ -53,7 +54,14 @@ local function withPassword(ids, body)
     (approve and password or "") .. "\n", report)
 end
 
-local function decide(ids, body)
+local function decide(ids, message)
+  -- Shown: each line's summary, after "id nonce hash ".
+  local shown = {}
+  for line in message:gmatch("[^\n]+") do
+    local summary = line:match("^%S+ %S+ %S+ (.*)$")
+    if summary then table.insert(shown, summary) end
+  end
+  local body = table.concat(shown, "\n")
   local button = ask(function()
     return hs.dialog.blockAlert("Approve 1Password changes on the mini?",
       body .. "\nEnter, then Touch ID, approves all of these.", "Approve", "Deny", "informational")
@@ -61,14 +69,6 @@ local function decide(ids, body)
   if button ~= "Approve" then
     require("opUnlock").sshWithInput(idArgs("--deny", ids), "\n", report)
     return
-  end
-  -- What gets signed: the ids with the summaries shown, one "id summary" line each.
-  local message, lines = "op-broker approve\n", {}
-  for line in (body .. "\n"):gmatch("([^\n]*)\n") do table.insert(lines, line) end
-  local i = 0
-  for id in ids:gmatch("%S+") do
-    i = i + 1
-    message = message .. id .. " " .. (lines[i] or "") .. "\n"
   end
   local signer = hs.task.new(M.keyTool, function(code, sig, err)
     if code ~= 0 then
@@ -90,14 +90,16 @@ show = function()
   local text = f:read("*a")
   f:close()
   os.remove(file)
-  local ids, body = text:match("^([^\n]*)\n(.*)$")
-  if not ids or not ids:match("%S") then return end
-  body = body:gsub("\n$", "")
+  local ids = text:match("^([^\n]*)")
+  if not ids or not ids:match("^[%x ]+$") or not ids:match("%x") then return end
   open = true
-  hs.timer.doAfter(0, function()
-    decide(ids, body)
-    open = false
-    show() -- a batch that arrived meanwhile
+  require("opUnlock").sshWithInput(idArgs("--show", ids), "", function(code, message, err)
+    hs.timer.doAfter(0, function()
+      if code ~= 0 then report(code, message, err)
+      elseif message:find("\n%S") then decide(ids, message) end -- else: nothing left pending
+      open = false
+      show() -- a batch that arrived meanwhile
+    end)
   end)
 end
 
