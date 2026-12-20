@@ -10,7 +10,7 @@
 -- open come up in the next one.
 local M = {}
 local log = hs.logger.new("opApprove", "info")
-M.grace = 1.5 -- seconds a fresh dialog ignores clicks and keys
+M.grace = 1.5 -- seconds a fresh dialog ignores Deny
 M.keyTool = "/etc/profiles/per-user/" .. os.getenv("USER") .. "/bin/op-approve-key"
 
 local dir = os.getenv("HOME") .. "/.local/state/op-approve"
@@ -31,17 +31,20 @@ local function report(code, out, err)
   return code == 0
 end
 
--- Repeats `prompt` until an answer arrives after the grace period (an earlier
--- one is a stray keystroke from typing).
-local function ask(prompt)
+-- Repeats `prompt` while a Deny (or an Approve with an empty password) lands
+-- inside the grace period: a stray keystroke from typing. Any other Approve
+-- stands at once, since Touch ID or the password still gates it; re-asking
+-- made a quick or held Enter bring the dialog back over and over.
+function M.ask(prompt)
   local a, b
   repeat
     hs.application.launchOrFocus("Hammerspoon")
     local shown = hs.timer.secondsSinceEpoch()
     a, b = prompt()
-  until hs.timer.secondsSinceEpoch() - shown >= M.grace
+  until (a == "Approve" and b ~= "") or hs.timer.secondsSinceEpoch() - shown >= M.grace
   return a, b
 end
+local ask = M.ask
 
 local function withPassword(ids, body)
   local button, password = ask(function()

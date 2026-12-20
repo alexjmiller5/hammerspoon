@@ -37,6 +37,8 @@ init.lua                 # Entry point - loads modules, binds hotkeys, starts wa
 ├── opUnlock.lua         # Secure prompt that unlocks 1Password on the mini (the mini's op-unlock request
 │                        # drops a file it watches); one prompt at a time - test scripts/test-op-unlock.lua
 │                        # runs under plain lua or hs
+├── opApprove.lua        # Approve/Deny dialog for writes the mini queues in op-broker; Approve stands at
+│                        # once (Touch ID gates it), an early Deny re-asks - test scripts/test-op-approve.lua
 ├── activeProfile.lua    # Reads ~/.config/hammerspoon-profile, resolves the active profile
 └── profiles/            # Machine-role profiles (selected at runtime, default: personal)
     ├── personal/        # init.lua, constants.lua, globalHotkeys.lua,

@@ -13,6 +13,7 @@ local fakeHs = {
   dialog = {
     textPrompt = function()
       prompts = prompts + 1
+      now = now + 2 -- answered after the grace period
       local a = table.remove(answers, 1)
       return a[1], a[2]
     end,
@@ -26,6 +27,9 @@ local fakeHs = {
   },
   alert = { show = function() end },
 }
+-- unlock() asks opApprove for the key tool; plain lua has no hs to load it with.
+package.loaded.opApprove = package.loaded.opApprove or { keyTool = "op-approve-key" }
+fakeHs.execute = function() return "public-key", true end
 local env = setmetatable({ hs = fakeHs }, { __index = _G })
 local dir = (rawget(_G, "hs") and hs.configdir) or "."
 local opUnlock = assert(loadfile(dir .. "/opUnlock.lua", "t", env))()
