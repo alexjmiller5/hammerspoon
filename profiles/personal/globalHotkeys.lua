@@ -77,8 +77,8 @@ local actions = {
   end,
   searchFiles = function() hs.urlevent.openURL("raycast://extensions/raycast/file-search/search-files") end,
   openDownloadsFolder = function() helpers.openFolder(profileConstants.paths.downloadsFolder) end,
-  -- macOS built-in dictation; the menu item is only enabled with a text field focused
-  dictate = function() helpers.tryMenuItem({ "Edit", "Start Dictation" }) end,
+  -- Handy (local speech to text): first press starts recording, second press stops and pastes
+  dictate = function() helpers.runTask("/Applications/Handy.app/Contents/MacOS/handy", { "--toggle-transcription" }) end,
   -- Types the latest incoming 2FA code from Messages + Return (see otp.lua)
   pasteLatestOtp = otp.pasteLatest,
   -- Same, from Gmail via gog (Touch ID for 1Password) (see otpMail.lua)
