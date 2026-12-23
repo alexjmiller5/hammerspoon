@@ -96,6 +96,11 @@ local actions = {
 
   toggleTailscale = tailscale.toggle,
 
+  -- ChatGPT's Skydive launcher has no URL scheme and cannot register Hyper (a
+  -- Hammerspoon modal), so Hyper+Space presses the real four-modifier chord
+  -- its launcher shortcut is set to (nix-config's macos-skydive-launcher).
+  openSkydive = function() hs.eventtap.keyStroke(constants.hyperKeyMods, "space", 0) end,
+
   -- Verdict review pages toggle comment mode on Ctrl+Option+C (its verdict.js);
   -- a page cannot see Hyper itself, so Hyper+C sends that combo to Chrome.
   toggleVerdictComments = function()
@@ -128,6 +133,7 @@ M.definitions = {
   { mods = constants.hyperKeyMods,    key = "d",  action = actions.dictate },
   { mods = constants.hyperKeyMods,    key = "t",  action = actions.toggleTailscale },
   { mods = constants.hyperKeyMods,    key = "c",  action = actions.toggleVerdictComments },
+  { mods = constants.hyperKeyMods,    key = "space", action = actions.openSkydive },
   { mods = { "cmd", "shift" },        key = "o",  action = actions.pasteLatestOtp },
   { mods = { "alt", "shift" },        key = "o",  action = actions.pasteLatestMailOtp },
 

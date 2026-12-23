@@ -107,7 +107,9 @@ and preserves Unicode and complete URLs. Optional local configuration can be
 absent, while invalid existing configuration is reported.
 
 On the personal profile, Hyper+C in Chrome sends Ctrl+Option+C, which toggles
-comment mode on Verdict review pages. Hyper+T toggles the existing Tailscale connection
+comment mode on Verdict review pages. Hyper+Space opens ChatGPT's Skydive
+launcher by pressing Cmd+Alt+Ctrl+Shift+Space; set the launcher's shortcut to
+that chord (nix-config's `macos-skydive-launcher` module does). Hyper+T toggles the existing Tailscale connection
 without changing its settings. A 30-second deadline bounds the whole toggle,
 including the initial status query. Sign in to the native app first on each machine;
 `HAMMERSPOON_TAILSCALE_BIN` can override the executable location.
