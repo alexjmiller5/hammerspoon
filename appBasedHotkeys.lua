@@ -23,9 +23,8 @@ local actions = {
     end
   end,
   zoomToggleMute = function() hs.eventtap.keyStroke({ "cmd", "shift" }, "a") end,
-  spotifyToggleSidebars = function()
+  spotifyToggleSidebar = function()
     hs.eventtap.keyStroke({ "alt", "shift" }, "l")
-    hs.eventtap.keyStroke({ "alt", "shift" }, "r")
   end,
   -- Chromium browsers (Chrome, Island) share these menus and AX tree.
   chromeDuplicateTab = function()
@@ -102,7 +101,7 @@ M.definitions = {
     only = apps.zoom },
 
   -- Spotify
-  { mods = { "cmd" }, key = "\\", action = actions.spotifyToggleSidebars,
+  { mods = { "cmd" }, key = "\\", action = actions.spotifyToggleSidebar,
     only = apps.spotify },
 
   -- Chromium browsers
